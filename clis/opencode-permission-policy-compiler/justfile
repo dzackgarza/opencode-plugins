@@ -2,21 +2,25 @@ set fallback := true
 repo_root := justfile_directory()
 python_qc_justfile := "/home/dzack/ai/quality-control/justfile"
 
+[private]
 default:
     @just test
 
+[private]
 install:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{repo_root}}"
     exec uv sync --group dev
 
+[private]
 test:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{repo_root}}"
     exec just --justfile "{{python_qc_justfile}}" --working-directory "{{repo_root}}" test
 
+[private]
 test-ci:
     #!/usr/bin/env bash
     set -euo pipefail

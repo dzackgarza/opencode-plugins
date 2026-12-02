@@ -1,8 +1,8 @@
 set fallback := true
-# Root justfile for Opencode Plugins
 
 plugins := "plugins/opencode-memory-plugin plugins/opencode-plugin-improved-task plugins/opencode-plugin-improved-todowrite plugins/opencode-plugin-improved-webtools plugins/opencode-plugin-prompt-transformer plugins/opencode-plugin-reminder-injection plugins/opencode-zotero-plugin"
 
+[private]
 default:
 	@just --list
 
@@ -17,7 +17,7 @@ _run-plugin-recipe recipe:
 		fi
 	done
 
-# Synchronize package.json repository URLs with actual git remotes
+[private]
 sync-all-metadata:
 	#!/usr/bin/env bash
 	set -euo pipefail
@@ -29,42 +29,39 @@ sync-all-metadata:
 		fi
 	done
 
-# Setup npm trusted publisher for ALL plugins
+[private]
 setup-all-npm-trust:
 	just --justfile "{{justfile()}}" _run-plugin-recipe setup-npm-trust
 
-# Initial publish for ALL plugins
+[private]
 publish-all:
 	just --justfile "{{justfile()}}" _run-plugin-recipe publish
 
-# Run the public verification gate for all package repos.
+[private]
 test-all:
 	just --justfile "{{justfile()}}" _run-plugin-recipe test
 
-# Dashboard recipes
 [private]
 _check-dashboard:
 	@bunx tsc dashboard.ts --noEmit --esModuleInterop --skipLibCheck --target esnext --lib esnext,dom
 
+[private]
 build-dashboard: _check-dashboard
 	@bunx tsc dashboard.ts --outFile /home/dzack/www/html/dashboard.js --esModuleInterop --skipLibCheck --target esnext --lib esnext,dom
 
+[private]
 refresh-dashboard-token:
 	@python3 -c "import subprocess; token = subprocess.check_output(['gh', 'auth', 'token'], text=True).strip(); open('/home/dzack/www/html/config.js', 'w').write(f'window.GITHUB_TOKEN = \"{token}\";\n')"
 
+[private]
 update-usage:
         #!/usr/bin/env bash
         set -euo pipefail
         source ~/.envrc 2>/dev/null || true
         uvx --from git+https://github.com/dzackgarza/usage-limits usage-limits --json > /home/dzack/www/html/usage.json
 
-# ---------------------------------------------------------------------------
-# Ctags
-# ---------------------------------------------------------------------------
 
-# Regenerate ctags for a directory with proper process management
-# Uses flock to prevent concurrent runs, timeout to kill hung processes
-# Only indexes source code (no docs), outputs to tags in project root
+[private]
 ctags dir=".":
 	#!/usr/bin/env bash
 	set -euo pipefail
@@ -88,3 +85,11 @@ ctags dir=".":
 		--exclude='**/shims/**' \
 		-f "$TAGS_FILE" \
 		"{{dir}}" >/dev/null 2>&1 || true
+
+[private]
+test-commit:
+    @ai-review-ci local-check --scope staged
+
+[private]
+test-push:
+    @ai-review-ci local-check --scope push
